@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IG Luna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+<style>
+  :root{
+    --teal-dark:#075E54;
+    --teal:#128C7E;
+    --green:#25D366;
+    --green-dark:#1DA851;
+    --accent-red:#E53935;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-display: 'Poppins', var(--font);
+    --font-msg: 'Space Grotesk', var(--font);
+  }
+  /* ===== Liquid Glass theme tokens =====
+     Three modes: dark (default), light, clear.
+     Each surface color becomes a translucent "glass" fill; combined with
+     backdrop-filter blur on the elements that use them, the drifting blob
+     layer behind the UI refracts through, mimicking Apple's Liquid Glass. */
+  #app{
+    --panel: rgba(17,27,33,.86);
+    --panel-2: rgba(31,44,52,.72);
+    --panel-3: rgba(42,57,66,.62);
+    --bg-chat: rgba(11,20,26,.55);
+    --bubble-out: rgba(0,110,90,.55);
+    --bubble-in: rgba(255,255,255,.09);
+    --text-main:#E9EDEF;
+    --text-dim:#9fb0b8;
+    --divider: rgba(255,255,255,.08);
+    --glass-fill: rgba(255,255,255,.07);
+    --glass-fill-strong: rgba(255,255,255,.14);
+    --glass-border: rgba(255,255,255,.16);
+    --glass-highlight: rgba(255,255,255,.45);
+    --glass-shadow: rgba(0,0,0,.4);
+    --blob-blur:70px;
+    --outer-bg:#03060a;
+  }
+  #app[data-theme="dark"]{
+    --panel: rgba(17,27,33,.86);
+    --panel-2: rgba(31,44,52,.72);
+    --panel-3: rgba(42,57,66,.62);
+    --bg-chat: rgba(11,20,26,.55);
+    --bubble-out: rgba(0,110,90,.55);
+    --bubble-in: rgba(255,255,255,.09);
+    --text-main:#E9EDEF;
+    --text-dim:#9fb0b8;
+    --divider: rgba(255,255,255,.08);
+    --glass-fill: rgba(255,255,255,.07);
+    --glass-fill-strong: rgba(255,255,255,.14);
+    --glass-border: rgba(255,255,255,.16);
+    --glass-highlight: rgba(255,255,255,.45);
+    --glass-shadow: rgba(0,0,0,.4);
+    --outer-bg:#03060a;
+  }
+  #app[data-theme="light"]{
+    --panel: rgba(255,255,255,.62);
+    --panel-2: rgba(255,255,255,.5);
+    --panel-3: rgba(255,255,255,.55);
+    --bg-chat: rgba(240,244,247,.5);
+    --bubble-out: rgba(37,211,102,.4);
+    --bubble-in: rgba(255,255,255,.7);
+    --text-main:#182226;
+    --text-dim:#5d6b73;
+    --divider: rgba(20,30,38,.08);
+    --glass-fill: rgba(255,255,255,.45);
+    --glass-fill-strong: rgba(255,255,255,.7);
+    --glass-border: rgba(255,255,255,.75);
+    --glass-highlight: rgba(255,255,255,.95);
+    --glass-shadow: rgba(30,45,55,.16);
+    --outer-bg:#dfe8ec;
+  }
+  #app[data-theme="clear"]{
+    --panel: rgba(20,22,28,.32);
+    --panel-2: rgba(20,22,28,.24);
+    --panel-3: rgba(255,255,255,.14);
+    --bg-chat: rgba(10,12,16,.14);
+    --bubble-out: rgba(37,211,102,.28);
+    --bubble-in: rgba(255,255,255,.16);
+    --text-main:#ffffff;
+    --text-dim: rgba(255,255,255,.78);
+    --divider: rgba(255,255,255,.14);
+    --glass-fill: rgba(255,255,255,.10);
+    --glass-fill-strong: rgba(255,255,255,.22);
+    --glass-border: rgba(255,255,255,.4);
+    --glass-highlight: rgba(255,255,255,.75);
+    --glass-shadow: rgba(0,0,0,.3);
+    --outer-bg:#0a0a12;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation;}
+  html,body{
+    height:100%; height:100dvh; margin:0; padding:0;
+    overscroll-behavior:none;
+    font-family:var(--font);
+    background:#03060a;
+    color:var(--text-main);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{
+    position:relative;
+    width:100%;
+    height:100%; height:100dvh;
+    max-width:520px;
+    margin:0 auto;
+    background:var(--outer-bg);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-shadow:0 0 40px rgba(0,0,0,.6);
+    transition:background .5s ease;
+    padding-top:env(safe-area-inset-top);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  /* ---- drifting light blobs behind all glass surfaces ---- */
+  .blob-layer{
+    position:absolute; inset:-15%; z-index:0; pointer-events:none; overflow:hidden;
+  }
+  .blob{
+    position:absolute; border-radius:50%; filter:blur(var(--blob-blur));
+    opacity:.55; will-change:transform;
+  }
+  .blob-a{ width:52vw; height:52vw; max-width:340px; max-height:340px; left:-10%; top:8%;
+    background:radial-gradient(circle, #25D366, transparent 70%);
+    animation:driftA 22s ease-in-out infinite; }
+  .blob-b{ width:46vw; height:46vw; max-width:300px; max-height:300px; right:-14%; top:32%;
+    background:radial-gradient(circle, #128C7E, transparent 70%);
+    animation:driftB 26s ease-in-out infinite; }
+  .blob-c{ width:58vw; height:58vw; max-width:360px; max-height:360px; left:10%; bottom:-16%;
+    background:radial-gradient(circle, #6a11cb, transparent 70%);
+    animation:driftC 30s ease-in-out infinite; }
+  .blob-d{ width:38vw; height:38vw; max-width:240px; max-height:240px; right:6%; bottom:6%;
+    background:radial-gradient(circle, #ff5858, transparent 70%);
+    animation:driftD 24s ease-in-out infinite; }
+  #app[data-theme="light"] .blob{ opacity:.42; }
+  #app[data-theme="clear"] .blob{ opacity:.85; filter:blur(calc(var(--blob-blur) - 10px)); }
+  @keyframes driftA{ 0%,100%{ transform:translate(0,0) scale(1); } 50%{ transform:translate(6%,8%) scale(1.12); } }
+  @keyframes driftB{ 0%,100%{ transform:translate(0,0) scale(1); } 50%{ transform:translate(-8%,6%) scale(0.92); } }
+  @keyframes driftC{ 0%,100%{ transform:translate(0,0) scale(1); } 50%{ transform:translate(5%,-7%) scale(1.08); } }
+  @keyframes driftD{ 0%,100%{ transform:translate(0,0) scale(1); } 50%{ transform:translate(-6%,-5%) scale(1.15); } }
+  @media (prefers-reduced-motion: reduce){
+    .blob{ animation:none !important; }
+  }
+
+  /* ---- small-phone tuning (iPhone SE / small Android widths) ---- */
+  @media (max-width: 380px){
+    .brand-title{ font-size:27px; }
+    .brand-sub{ font-size:12.5px; }
+    .topbar h1{ font-size:19px; }
+    .contact-info .name{ font-size:15.5px; }
+    .my-id-strip .val{ font-size:15px; }
+    .bubble{ font-size:14.5px; }
+    .call-avatar-big{ width:130px; height:130px; font-size:44px; }
+  }
+
+  /* ---- native-app feel: no accidental text selection on chrome, only real content ---- */
+  .topbar, .chat-header, .my-id-strip, .add-contact-bar, .contact-row,
+  .icon-btn, .theme-toggle, .round-btn, .send-btn, .copy-btn, .ctrl-btn, .circ,
+  .video-topbar, .video-bottombar, .voice-controls, #emoji-panel{
+    -webkit-user-select:none; user-select:none;
+  }
+  #chat-messages, .bubble, input, textarea{
+    -webkit-user-select:text; user-select:text;
+  }
+
+  .screen{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    background:var(--panel);
+    backdrop-filter:blur(28px) saturate(160%);
+    -webkit-backdrop-filter:blur(28px) saturate(160%);
+    transform:translateX(100%);
+    transition:transform .28s ease, background .4s ease;
+    z-index:2;
+  }
+  .screen.active{ transform:translateX(0); z-index:3; }
+  .screen.base{ transform:translateX(0); z-index:1; }
+  .hidden{ display:none !important; }
+
+  /* ---------- scrollbar ---------- */
+  ::-webkit-scrollbar{ width:6px; }
+  ::-webkit-scrollbar-thumb{ background:#3b4a54; border-radius:6px; }
+
+  /* ================= LIQUID GLASS: shared icon/button surface ================= */
+  .icon-btn, .round-btn, .send-btn, .copy-btn, .ctrl-btn, .circ, .brand-mark,
+  .theme-toggle{
+    position:relative;
+    overflow:hidden;
+    isolation:isolate;
+    transition:transform .15s ease, box-shadow .2s ease;
+  }
+  .icon-btn::before, .round-btn::before, .send-btn::before, .copy-btn::before,
+  .ctrl-btn::before, .circ::before, .brand-mark::before, .theme-toggle::before{
+    content:'';
+    position:absolute; inset:-60%;
+    background:linear-gradient(115deg, transparent 35%, rgba(255,255,255,.55) 48%, rgba(255,255,255,.12) 54%, transparent 68%);
+    transform:translateX(-140%) rotate(8deg);
+    animation:glassSheen 7s ease-in-out infinite;
+    pointer-events:none;
+    z-index:2;
+  }
+  .icon-btn:nth-of-type(2n)::before, .round-btn::before{ animation-delay:1.2s; }
+  .ctrl-btn::before{ animation-delay:.4s; }
+  .circ::before{ animation-delay:.9s; }
+  @keyframes glassSheen{
+    0%,55%{ transform:translateX(-140%) rotate(8deg); }
+    78%{ transform:translateX(140%) rotate(8deg); }
+    100%{ transform:translateX(140%) rotate(8deg); }
+  }
+  .icon-btn:active, .round-btn:active, .send-btn:active, .copy-btn:active,
+  .ctrl-btn:active, .circ:active, .theme-toggle:active{
+    transform:scale(.92);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .icon-btn::before, .round-btn::before, .send-btn::before, .copy-btn::before,
+    .ctrl-btn::before, .circ::before, .brand-mark::before, .theme-toggle::before{ animation:none; }
+  }
+
+  /* ================= LOGIN ================= */
+  #screen-login{
+    background:linear-gradient(160deg, rgba(7,94,84,.55), rgba(5,64,54,.5) 55%, rgba(3,38,34,.55));
+    align-items:center; justify-content:center; padding:32px;
+  }
+  .login-card{ width:100%; max-width:360px; text-align:center; }
+  .brand-mark{
+    width:92px; height:92px; margin:0 auto 18px;
+    border-radius:28px;
+    background:linear-gradient(135deg, rgba(37,211,102,.85), rgba(18,140,126,.85));
+    border:1px solid var(--glass-highlight);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:800; font-size:37px; color:#062B24;
+    box-shadow:0 12px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -10px 18px rgba(0,0,0,.15);
+  }
+  .brand-title{
+    font-family:var(--font-display); font-weight:800; font-size:32px; letter-spacing:.3px; margin:0 0 4px;
+    color:#ffffff;
+    background:linear-gradient(100deg, #ffffff 15%, #ff8fc0 55%, #ffffff 85%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    text-shadow:0 0 22px rgba(255,143,192,.35);
+  }
+  .brand-sub{ color:#CFEDE6; font-size:14px; margin:0 0 32px; opacity:.85; }
+  .field{ text-align:left; margin-bottom:16px; }
+  .field label{ font-size:12px; color:#CFEDE6; opacity:.8; margin-bottom:6px; display:block; font-weight:600; letter-spacing:.3px; }
+  .field input{
+    width:100%; padding:15px 17px; border-radius:15px; border:1.5px solid rgba(255,255,255,.24);
+    background:rgba(255,255,255,.08); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    color:#fff; font-size:16px; font-family:var(--font); outline:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .field input::placeholder{ color:#9fd6c8; }
+  .field input:focus{ border-color:var(--green); background:rgba(255,255,255,.13); }
+  .btn-primary{
+    width:100%; padding:16px; border:1.5px solid rgba(255,255,255,.4); border-radius:15px;
+    background:linear-gradient(135deg, rgba(37,211,102,.9), rgba(29,168,81,.85));
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    color:#04241D; font-weight:700; font-size:16px; cursor:pointer; letter-spacing:.2px;
+    box-shadow:0 8px 20px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5);
+    transition:transform .12s, background .2s;
+  }
+  .btn-primary:active{ transform:scale(.97); }
+  .btn-primary:disabled{ opacity:.5; }
+  .hint{ margin-top:14px; font-size:12px; color:#9fd6c8; line-height:1.5; }
+
+  /* ================= HOME (chat list) ================= */
+  #screen-home{ display:flex; }
+  .topbar{
+    background:linear-gradient(180deg, rgba(7,94,84,.55), rgba(7,94,84,.32));
+    backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    border-bottom:1px solid var(--glass-border);
+    padding:14px 16px; display:flex; align-items:center; justify-content:space-between;
+    flex-shrink:0;
+  }
+  .topbar h1{ font-family:var(--font-display); font-size:22px; font-weight:700; margin:0; letter-spacing:.3px; color:#ffffff; }
+  .topbar .actions{ display:flex; gap:14px; align-items:center; }
+  .icon-btn{
+    background:var(--glass-fill); border:1.5px solid var(--glass-border); border-radius:13px;
+    color:#fff; cursor:pointer; padding:9px; display:flex;
+    box-shadow:inset 0 1px 0 var(--glass-highlight), 0 3px 8px var(--glass-shadow);
+    transition:transform .12s ease, background .12s ease;
+  }
+  .icon-btn:active{ transform:scale(.90); background:var(--glass-fill-strong); }
+  .icon-btn svg{ width:22px; height:22px; }
+  .theme-toggle{
+    background:var(--glass-fill); border:1.5px solid var(--glass-border); border-radius:13px;
+    color:#fff; cursor:pointer; padding:9px; display:flex;
+    box-shadow:inset 0 1px 0 var(--glass-highlight), 0 3px 8px var(--glass-shadow);
+    transition:transform .12s ease, background .12s ease;
+  }
+  .theme-toggle:active{ transform:scale(.90); }
+  .theme-toggle svg{ width:22px; height:22px; }
+
+  .my-id-strip{
+    background:var(--panel-2); backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    padding:12px 16px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid var(--divider);
+  }
+  .my-id-strip .lbl{ font-size:11px; color:var(--text-dim); font-weight:600; letter-spacing:.4px; text-transform:uppercase;}
+  .my-id-strip .val{ font-size:17px; font-weight:700; color:var(--green); font-family:monospace; letter-spacing:1px;}
+  .copy-btn{
+    background:var(--glass-fill-strong); border:1.5px solid var(--glass-border); color:var(--text-main);
+    padding:9px 14px; border-radius:11px; font-size:13px;
+    box-shadow:inset 0 1px 0 var(--glass-highlight);
+    cursor:pointer; font-weight:600; transition:transform .12s ease, background .12s ease;
+  }
+  .copy-btn:active{ background:var(--teal); transform:scale(.94); }
+
+  .add-contact-bar{ padding:12px 16px; display:flex; gap:8px; border-bottom:1px solid var(--divider); background:transparent;}
+  .add-contact-bar input{
+    flex:1; padding:12px 16px; border-radius:22px; border:1.5px solid var(--glass-border);
+    background:var(--panel-3); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    color:var(--text-main); font-size:15px; outline:none;
+    box-shadow:inset 0 1px 0 var(--glass-highlight);
+  }
+  .add-contact-bar input::placeholder{ color:var(--text-dim); }
+  .round-btn{
+    width:46px; height:46px; border-radius:50%; border:1.5px solid var(--glass-highlight);
+    background:linear-gradient(135deg, rgba(37,211,102,.85), rgba(29,168,81,.8)); color:#04241D;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 4px 10px var(--glass-shadow);
+    transition:transform .12s ease, background .12s ease;
+  }
+  .round-btn:active{ background:var(--green-dark); transform:scale(.90); }
+  .round-btn svg{ width:22px; height:22px; }
+
+  #chat-list{ flex:1; overflow-y:auto; }
+  .empty-state{ display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; padding:40px; text-align:center; color:var(--text-dim); }
+  .empty-state svg{ width:64px; height:64px; opacity:.35; margin-bottom:14px; }
+  .empty-state p{ font-size:14px; line-height:1.6; margin:0; }
+
+  .contact-row{
+    display:flex; align-items:center; gap:14px; padding:12px 16px; cursor:pointer;
+    border-bottom:1px solid var(--divider); transition:background .15s ease;
+  }
+  .contact-row:active{ background:var(--glass-fill); }
+  .avatar{
+    width:55px; height:55px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:19px; color:#fff; font-family:var(--font-display);
+    position:relative; border:1.5px solid rgba(255,255,255,.4);
+    box-shadow:inset 0 -6px 10px rgba(0,0,0,.2), inset 0 2px 3px rgba(255,255,255,.5);
+  }
+  .contact-info{ flex:1; min-width:0; }
+  .contact-info .row1{ display:flex; justify-content:space-between; align-items:center; }
+  .contact-info .name{ font-size:17px; font-weight:600; color:#ffffff; }
+  .contact-info .time{ font-size:12px; color:var(--text-dim); }
+  .contact-info .preview{ font-size:14px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; }
+  .status-dot{ width:9px; height:9px; border-radius:50%; background:var(--green); display:inline-block; margin-right:5px; box-shadow:0 0 0 2px var(--panel);}
+  .status-dot.off{ background:#546069; }
+
+  /* ================= CHAT SCREEN ================= */
+  #screen-chat{ background:var(--bg-chat); }
+  .chat-header{
+    background:linear-gradient(180deg, rgba(7,94,84,.55), rgba(7,94,84,.32));
+    backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    border-bottom:1px solid var(--glass-border);
+    padding:10px 12px; display:flex; align-items:center; gap:10px; flex-shrink:0;
+  }
+  .chat-header .avatar{ width:43px; height:43px; font-size:15px; }
+  .chat-header .who{ flex:1; min-width:0; }
+  .chat-header .who .name{ font-size:16.5px; font-weight:600; color:#ffffff; }
+  .chat-header .who .status{ font-size:13px; color:#CFEDE6; }
+  .chat-header .icon-btn svg{ width:22px; height:22px; }
+  .chat-header .actions{ display:flex; gap:6px; }
+
+  #chat-messages{
+    flex:1; overflow-y:auto; padding:14px 10px;
+    display:flex; flex-direction:column; gap:3px;
+  }
+  .msg-row{ display:flex; }
+  .msg-row.out{ justify-content:flex-end; }
+  .bubble{
+    max-width:78%; padding:9px 13px 11px; border-radius:16px; font-size:15.5px; line-height:1.48; position:relative;
+    word-wrap:break-word; font-family:var(--font-msg); font-weight:400; letter-spacing:.15px;
+    color:#F5F7F8;
+    text-shadow:0 1px 2px rgba(0,0,0,.55);
+    background:
+      linear-gradient(155deg, rgba(255,255,255,.06), rgba(255,255,255,0) 40%),
+      rgba(8,10,12,.62);
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:
+      0 6px 18px rgba(0,0,0,.45),
+      inset 0 1px 0 rgba(255,255,255,.16),
+      inset 0 -14px 20px rgba(0,0,0,.35);
+    backdrop-filter:blur(20px) saturate(140%); -webkit-backdrop-filter:blur(20px) saturate(140%);
+  }
+  .msg-row.in .bubble{
+    border-top-left-radius:4px;
+    border-left:1px solid rgba(255,255,255,.22);
+  }
+  .msg-row.out .bubble{
+    border-top-right-radius:4px;
+    border-right:1px solid rgba(37,211,102,.45);
+    background:
+      linear-gradient(155deg, rgba(37,211,102,.10), rgba(255,255,255,0) 45%),
+      rgba(6,14,12,.66);
+  }
+  .bubble .meta{ display:block; text-align:right; font-size:11px; font-family:var(--font); color:rgba(255,255,255,.6); margin-top:4px; letter-spacing:.2px; }
+  .bubble.system{
+    background:rgba(8,10,12,.5); border:1px solid rgba(255,255,255,.14); color:rgba(255,255,255,.72);
+    font-family:var(--font); font-size:12px; margin:8px auto; text-align:center; border-radius:10px; max-width:90%;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  }
+  .call-log-bubble{ display:flex; align-items:center; gap:6px; }
+  .call-log-bubble svg{ width:16px; height:16px; }
+
+  #emoji-panel{
+    display:grid; grid-template-columns:repeat(8, 1fr); gap:4px;
+    padding:10px 12px 14px; max-height:180px; overflow-y:auto;
+    background:var(--panel-2); backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    border-top:1px solid var(--divider); flex-shrink:0;
+  }
+  #emoji-panel.hidden{ display:none; }
+  #emoji-panel button{
+    background:none; border:none; font-size:22px; padding:6px; border-radius:8px; cursor:pointer; line-height:1;
+  }
+  #emoji-panel button:active{ background:var(--glass-fill); }
+
+  .chat-input-bar{
+    display:flex; align-items:center; gap:8px; padding:8px 10px;
+    background:var(--panel-2); backdrop-filter:blur(22px) saturate(160%); -webkit-backdrop-filter:blur(22px) saturate(160%);
+    border-top:1px solid var(--divider);
+    flex-shrink:0;
+  }
+  .chat-input-bar input{
+    flex:1; padding:13px 18px; border-radius:24px; border:1.5px solid var(--glass-border);
+    background:var(--panel-3); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    color:var(--text-main); font-size:16px; outline:none;
+    box-shadow:inset 0 1px 0 var(--glass-highlight);
+  }
+  .chat-input-bar input::placeholder{ color:var(--text-dim); }
+  .send-btn{
+    width:48px; height:48px; border-radius:50%; border:1.5px solid var(--glass-highlight);
+    background:linear-gradient(135deg, rgba(37,211,102,.85), rgba(29,168,81,.8)); color:#04241D; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 4px 10px var(--glass-shadow);
+    transition:transform .12s ease, background .12s ease;
+  }
+  .send-btn:active{ background:var(--green-dark); transform:scale(.90); }
+  .send-btn svg{ width:23px; height:23px; }
+
+  /* ================= INCOMING CALL OVERLAY ================= */
+  #incoming-overlay{
+    position:absolute; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    background:linear-gradient(180deg, rgba(13,43,38,.65), rgba(3,20,18,.75) 70%);
+    backdrop-filter:blur(30px) saturate(160%); -webkit-backdrop-filter:blur(30px) saturate(160%);
+    padding:60px 30px 50px; text-align:center;
+  }
+  .call-caller-top{ font-size:13px; color:#9fd6c8; letter-spacing:1px; text-transform:uppercase; font-weight:600; }
+  .call-avatar-big{
+    width:150px; height:150px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:800; font-size:56px; color:#fff; position:relative;
+    border:1px solid rgba(255,255,255,.35);
+    box-shadow:inset 0 -12px 20px rgba(0,0,0,.25), inset 0 4px 6px rgba(255,255,255,.45);
+  }
+  .call-avatar-big::before, .call-avatar-big::after{
+    content:''; position:absolute; inset:0; border-radius:50%; border:2px solid rgba(37,211,102,.5);
+    animation:pulse-ring 1.8s ease-out infinite;
+  }
+  .call-avatar-big::after{ animation-delay:.6s; }
+  @keyframes pulse-ring{
+    0%{ transform:scale(1); opacity:.8; }
+    100%{ transform:scale(1.7); opacity:0; }
+  }
+  .call-name{ font-family:var(--font-display); font-size:28px; font-weight:700; margin-top:22px; }
+  .call-status{ font-size:16px; color:#9fd6c8; margin-top:8px; }
+  .call-actions-row{ display:flex; justify-content:space-around; width:100%; max-width:320px; }
+  .call-action{ display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .call-action .circ{
+    width:70px; height:70px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer;
+    border:1.5px solid rgba(255,255,255,.45);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 6px 16px rgba(0,0,0,.3);
+  }
+  .call-action .circ svg{ width:28px; height:28px; }
+  .circ.decline{ background:rgba(229,57,53,.75); transform:rotate(135deg); }
+  .circ.accept{ background:rgba(37,211,102,.8); }
+  .call-action span{ font-size:12px; color:#cfeee6; }
+
+  /* ================= VOICE CALL SCREEN ================= */
+  #screen-voicecall{
+    background:linear-gradient(180deg, rgba(13,43,38,.65), rgba(3,20,18,.78) 75%);
+    align-items:center; justify-content:space-between; padding:50px 30px 46px; text-align:center;
+  }
+  #screen-voicecall .top-info{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+  #screen-voicecall .call-name{ font-size:24px; }
+  #screen-voicecall .call-status{ font-family:monospace; font-size:15px; letter-spacing:.5px; }
+  .voice-controls{ display:flex; justify-content:center; gap:26px; width:100%; align-items:center; }
+  .ctrl-btn{
+    width:62px; height:62px; border-radius:50%; border:1.5px solid var(--glass-border);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    background:rgba(255,255,255,.12); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .ctrl-btn svg{ width:26px; height:26px; }
+  .ctrl-btn.active{ background:rgba(255,255,255,.85); color:#042b23; }
+  .ctrl-btn.end{ background:rgba(229,57,53,.8); width:70px; height:70px; }
+
+  /* ================= VIDEO CALL SCREEN ================= */
+  #screen-videocall{ background:#000; }
+  #remote-video{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; cursor:pointer;
+  }
+  #remote-video-placeholder{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    background:linear-gradient(180deg,#123832,#04120f);
+  }
+  #screen-videocall, #screen-voicecall{
+    top:calc(-1 * env(safe-area-inset-top));
+    bottom:calc(-1 * env(safe-area-inset-bottom));
+  }
+  .video-topbar{
+    position:absolute; top:0; left:0; right:0; z-index:5;
+    padding:calc(16px + env(safe-area-inset-top)) 16px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+    background:linear-gradient(180deg, rgba(0,0,0,.5), transparent);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  .video-topbar .name{ font-size:17px; font-weight:600; }
+  .video-topbar .status{ font-size:12px; color:#d7f5e9; font-family:monospace; }
+  #local-video-wrap{
+    position:absolute; top:70px; right:16px; width:96px; height:140px; border-radius:16px; overflow:hidden; z-index:6;
+    background:#1a1a1a; box-shadow:0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); border:1.5px solid rgba(255,255,255,.3);
+    cursor:pointer; transition:all .25s ease;
+  }
+  #local-video{ width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+
+  /* tap-to-swap: whichever video you tap becomes the fullscreen one */
+  #screen-videocall.swapped #remote-video{
+    inset:auto; top:70px; right:16px; width:96px; height:140px; border-radius:16px;
+    box-shadow:0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); border:1.5px solid rgba(255,255,255,.3);
+    z-index:6;
+  }
+  #screen-videocall.swapped #local-video-wrap{
+    position:absolute; inset:0; top:0; right:0; width:100%; height:100%; border-radius:0; border:none; box-shadow:none; z-index:1;
+  }
+  .video-bottombar{
+    position:absolute; bottom:0; left:0; right:0; z-index:5; padding:20px 20px 34px;
+    display:flex; justify-content:center; gap:20px; align-items:center;
+    background:linear-gradient(0deg, rgba(0,0,0,.55), transparent);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  .video-bottombar .ctrl-btn{ background:rgba(255,255,255,.16); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+
+  /* shared avatar color classes */
+  .c1{background:linear-gradient(135deg,#ff7e5f,#feb47b);}
+  .c2{background:linear-gradient(135deg,#6a11cb,#2575fc);}
+  .c3{background:linear-gradient(135deg,#11998e,#38ef7d);}
+  .c4{background:linear-gradient(135deg,#f857a6,#ff5858);}
+  .c5{background:linear-gradient(135deg,#ee9ca7,#ffdde1); color:#5b2a35 !important;}
+  .c6{background:linear-gradient(135deg,#4568dc,#b06ab3);}
+  .c7{background:linear-gradient(135deg,#fc4a1a,#f7b733);}
+  .c8{background:linear-gradient(135deg,#00c9ff,#92fe9d); color:#043a2e !important;}
+
+  .toast{
+    position:absolute; bottom:18px; left:50%; transform:translateX(-50%);
+    background:var(--glass-fill-strong); border:1px solid var(--glass-border);
+    backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    color:var(--text-main);
+    padding:11px 20px; border-radius:13px; font-size:14px; z-index:99;
+    box-shadow:0 4px 14px rgba(0,0,0,.4), inset 0 1px 0 var(--glass-highlight);
+    opacity:0; pointer-events:none; transition:opacity .25s, bottom .25s;
+  }
+  .toast.show{ opacity:1; bottom:30px; }
+
+  @media (prefers-reduced-motion: reduce){
+    .call-avatar-big::before, .call-avatar-big::after{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="blob-layer" aria-hidden="true">
+    <div class="blob blob-a"></div>
+    <div class="blob blob-b"></div>
+    <div class="blob blob-c"></div>
+    <div class="blob blob-d"></div>
+  </div>
+
+
+  <!-- ===================== LOGIN ===================== -->
+  <div class="screen active" id="screen-login">
+    <div class="login-card">
+      <div class="brand-mark">IGL</div>
+      <h1 class="brand-title">IG Luna</h1>
+      <p class="brand-sub">Chat, voice &amp; video calls — connect with anyone, anywhere.</p>
+
+      <div class="field">
+        <label>Your display name</label>
+        <input id="input-name" type="text" placeholder="e.g. Alex Morgan" maxlength="24" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>Choose your Luna ID (letters &amp; numbers)</label>
+        <input id="input-id" type="text" placeholder="e.g. alex2026" maxlength="20" autocomplete="off">
+      </div>
+      <button class="btn-primary" id="btn-login">Get Started</button>
+      <p class="hint" id="login-hint">Share your Luna ID with friends so they can add you and start chatting or calling — from any device, anywhere in the world.</p>
+    </div>
+  </div>
+
+  <!-- ===================== HOME / CHAT LIST ===================== -->
+  <div class="screen" id="screen-home">
+    <div class="topbar">
+      <h1>IG Luna</h1>
+      <div class="actions">
+        <button class="theme-toggle" id="btn-theme" title="Switch appearance">
+          <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-refresh" title="Reconnect">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="my-id-strip">
+      <div>
+        <div class="lbl">Your Luna ID</div>
+        <div class="val" id="my-id-display">—</div>
+      </div>
+      <button class="copy-btn" id="btn-copy-id">Copy ID</button>
+    </div>
+    <div class="add-contact-bar">
+      <input id="input-add-id" type="text" placeholder="Enter a Luna ID to chat…" autocomplete="off">
+      <button class="round-btn" id="btn-add-contact" title="Start chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+    <div id="chat-list">
+      <div class="empty-state" id="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <p>No chats yet.<br>Enter a friend's Luna ID above to say hello.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CHAT ===================== -->
+  <div class="screen" id="screen-chat">
+    <div class="chat-header">
+      <button class="icon-btn" id="btn-back-chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="avatar" id="chat-avatar">?</div>
+      <div class="who">
+        <div class="name" id="chat-name">—</div>
+        <div class="status" id="chat-status">offline</div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="btn-voice-call" title="Voice call">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-video-call" title="Video call">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="chat-messages"></div>
+    <div class="chat-input-bar">
+      <button class="icon-btn" id="btn-emoji" title="Emoji" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+      </button>
+      <input id="input-message" type="text" placeholder="Type a message" autocomplete="off">
+      <button class="send-btn" id="btn-send">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+      </button>
+    </div>
+    <div id="emoji-panel" class="hidden"></div>
+  </div>
+
+  <!-- ===================== VOICE CALL SCREEN ===================== -->
+  <div class="screen" id="screen-voicecall">
+    <div class="top-info">
+      <div class="call-avatar-big" id="voice-avatar">?</div>
+      <div class="call-name" id="voice-name">—</div>
+      <div class="call-status" id="voice-status">Calling…</div>
+    </div>
+    <div class="voice-controls">
+      <button class="ctrl-btn" id="btn-voice-mute" title="Mute">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+      </button>
+      <button class="ctrl-btn end" id="btn-voice-end" title="End call">
+        <svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z" transform="rotate(135 12 12)"/></svg>
+      </button>
+      <button class="ctrl-btn" id="btn-voice-speaker" title="Speaker">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </button>
+      <button class="ctrl-btn" id="btn-voice-addvideo" title="Switch to video">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================== VIDEO CALL SCREEN ===================== -->
+  <div class="screen" id="screen-videocall">
+    <video id="remote-video" autoplay playsinline></video>
+    <div id="remote-video-placeholder">
+      <div class="call-avatar-big" id="video-avatar-ph" style="width:110px;height:110px;font-size:40px;">?</div>
+      <div class="call-status" id="video-ph-status" style="color:#cfeee6;">Connecting video…</div>
+    </div>
+    <div class="video-topbar">
+      <div>
+        <div class="name" id="video-name">—</div>
+        <div class="status" id="video-status">Calling…</div>
+      </div>
+      <button class="icon-btn" id="btn-video-minimize" style="opacity:.001;pointer-events:none;"></button>
+    </div>
+    <div id="local-video-wrap">
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+    <div class="video-bottombar">
+      <button class="ctrl-btn" id="btn-video-mute" title="Mute mic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+      </button>
+      <button class="ctrl-btn" id="btn-video-cam" title="Turn camera off">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      </button>
+      <button class="ctrl-btn" id="btn-video-flip" title="Flip camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v5h-5M4 20v-5h5"/><path d="M4 9a8 8 0 0 1 14.9-3.1M20 15a8 8 0 0 1-14.9 3.1"/></svg>
+      </button>
+      <button class="ctrl-btn end" id="btn-video-end" title="End call">
+        <svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z" transform="rotate(135 12 12)"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================== INCOMING CALL OVERLAY ===================== -->
+  <div id="incoming-overlay" class="hidden">
+    <div class="call-caller-top" id="incoming-type-label">Incoming voice call</div>
+    <div class="top-info" style="display:flex;flex-direction:column;align-items:center;">
+      <div class="call-avatar-big" id="incoming-avatar">?</div>
+      <div class="call-name" id="incoming-name">—</div>
+      <div class="call-status">is calling you…</div>
+    </div>
+    <div class="call-actions-row">
+      <div class="call-action">
+        <button class="circ decline" id="btn-decline">
+          <svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z"/></svg>
+        </button>
+        <span>Decline</span>
+      </div>
+      <div class="call-action">
+        <button class="circ accept" id="btn-accept">
+          <svg viewBox="0 0 24 24" fill="#04241D"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z"/></svg>
+        </button>
+        <span>Accept</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------------------------------------------------------
+     STATE
+  ----------------------------------------------------------------*/
+  var myId = null, myName = null;
+  var peer = null;
+  var contacts = {};        // id -> { name, conn, online, messages:[], lastText, lastTime }
+  var currentChatId = null;
+  var currentCall = null;   // active MediaConnection
+  var currentCallPeerId = null;
+  var currentCallIsVideo = false;
+  var localStream = null;
+  var callTimerInterval = null;
+  var callSeconds = 0;
+  var muted = false;
+  var camOff = false;
+  var speakerOn = false;
+  var pendingIncoming = null; // {call, isVideo, name, id}
+  var ringAudioCtx = null, ringOsc = null;
+
+  /* ---------------------------------------------------------------
+     UTIL
+  ----------------------------------------------------------------*/
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML;
+  }
+  function sanitizeId(raw){
+    return String(raw||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20);
+  }
+  var AVATAR_CLASSES = ['c1','c2','c3','c4','c5','c6','c7','c8'];
+  function avatarClassFor(id){
+    var h = 0;
+    for (var i=0;i<id.length;i++){ h = (h*31 + id.charCodeAt(i)) >>> 0; }
+    return AVATAR_CLASSES[h % AVATAR_CLASSES.length];
+  }
+  function initials(name){
+    if(!name) return '?';
+    var parts = name.trim().split(/\s+/);
+    var s = parts[0] ? parts[0][0] : '';
+    if(parts.length>1) s += parts[1][0];
+    return s.toUpperCase() || '?';
+  }
+  function showToast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+  }
+  function fmtTime(ts){
+    var d = new Date(ts);
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if(h===0) h = 12;
+    return h + ':' + (m<10?'0':'')+m + ' ' + ap;
+  }
+  function fmtDuration(sec){
+    var m = Math.floor(sec/60), s = sec%60;
+    return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  }
+
+  function switchScreen(id){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    $(id).classList.add('active');
+  }
+
+  /* ---------------------------------------------------------------
+     LIQUID GLASS THEME (dark / light / clear)
+  ----------------------------------------------------------------*/
+  var THEME_ORDER = ['dark', 'light', 'clear'];
+  var appEl = $('app');
+  var currentTheme = 'dark';
+
+  var THEME_ICONS = {
+    dark:  '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    light: '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>',
+    clear: '<path d="M12 2.5s6.5 7.2 6.5 12a6.5 6.5 0 0 1-13 0C5.5 9.7 12 2.5 12 2.5z"/>'
+  };
+  var THEME_TITLES = { dark:'Dark glass — switch to Light', light:'Light glass — switch to Clear', clear:'Clear glass — switch to Dark' };
+  var THEME_STORAGE_KEY = 'ig-luna-theme';
+
+  function applyTheme(name){
+    currentTheme = name;
+    if (appEl) appEl.setAttribute('data-theme', name);
+    var icon = $('theme-icon');
+    var btn = $('btn-theme');
+    if (icon) icon.innerHTML = THEME_ICONS[name] || THEME_ICONS.dark;
+    if (btn) btn.title = THEME_TITLES[name] || 'Switch appearance';
+    try{ localStorage.setItem(THEME_STORAGE_KEY, name); }catch(e){}
+  }
+
+  function cycleTheme(){
+    var idx = THEME_ORDER.indexOf(currentTheme);
+    var next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+    applyTheme(next);
+    showToast(next.charAt(0).toUpperCase() + next.slice(1) + ' glass');
+  }
+
+  var savedTheme = 'dark';
+  try{
+    var stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored && THEME_ORDER.indexOf(stored) !== -1) savedTheme = stored;
+  }catch(e){}
+  applyTheme(savedTheme);
+  var themeBtn = $('btn-theme');
+  if (themeBtn) themeBtn.addEventListener('click', cycleTheme);
+
+  /* ---------------------------------------------------------------
+     LOGIN
+  ----------------------------------------------------------------*/
+  $('btn-login').addEventListener('click', doLogin);
+  $('input-id').addEventListener('keydown', function(e){ if(e.key==='Enter') doLogin(); });
+  $('input-name').addEventListener('keydown', function(e){ if(e.key==='Enter') $('input-id').focus(); });
+
+  function doLogin(){
+    var name = $('input-name').value.trim();
+    var id = sanitizeId($('input-id').value);
+    if(!name){ showToast('Please enter your name'); $('input-name').focus(); return; }
+    if(!id){ showToast('Please choose a Luna ID (letters & numbers)'); $('input-id').focus(); return; }
+    myName = name;
+    $('btn-login').disabled = true;
+    $('btn-login').textContent = 'Connecting…';
+    startPeer(id);
+  }
+
+  function startPeer(desiredId){
+    try{
+      peer = new Peer(desiredId, {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun3.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
+          ]
+        }
+      });
+    }catch(err){
+      showToast('Could not initialize connection.');
+      resetLoginBtn();
+      return;
+    }
+
+    peer.on('open', function(id){
+      myId = id;
+      $('my-id-display').textContent = myId;
+      switchScreen('screen-home');
+      resetLoginBtn();
+      showToast('Connected as ' + myId);
+    });
+
+    peer.on('connection', function(conn){
+      wireDataConnection(conn, conn.metadata && conn.metadata.name);
+      // Reply with our own name as soon as the connection is open, so the
+      // person who connected to us also sees our real display name right
+      // away — not just our Luna ID. This makes name detection two-way.
+      conn.on('open', function(){
+        try{ conn.send({ type:'name', name: myName }); }catch(e){}
+      });
+    });
+
+    peer.on('call', function(call){
+      handleIncomingCall(call);
+    });
+
+    peer.on('error', function(err){
+      console.warn('peer error', err);
+      if(err && err.type === 'unavailable-id'){
+        showToast('That Luna ID is taken — try another one.');
+        resetLoginBtn();
+        switchScreen('screen-login');
+      } else if(err && err.type === 'peer-unavailable'){
+        showToast('That user is not reachable right now.');
+      } else {
+        showToast('Connection issue: ' + (err && err.type ? err.type : 'unknown'));
+        resetLoginBtn();
+      }
+    });
+
+    peer.on('disconnected', function(){
+      showToast('Disconnected — reconnecting…');
+      try{ peer.reconnect(); }catch(e){}
+    });
+  }
+
+  function resetLoginBtn(){
+    $('btn-login').disabled = false;
+    $('btn-login').textContent = 'Get Started';
+  }
+
+  $('btn-refresh').addEventListener('click', function(){
+    if(peer && peer.disconnected){ peer.reconnect(); showToast('Reconnecting…'); }
+    else showToast('Already connected');
+  });
+
+  $('btn-copy-id').addEventListener('click', function(){
+    if(!myId) return;
+    var done = function(){ showToast('Luna ID copied!'); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(myId).then(done).catch(function(){ fallbackCopy(myId); done(); });
+    } else { fallbackCopy(myId); done(); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  /* ---------------------------------------------------------------
+     CONTACTS / DATA CONNECTIONS
+  ----------------------------------------------------------------*/
+  function ensureContact(id, name){
+    if(!contacts[id]){
+      contacts[id] = { name: name || id, conn: null, online: false, messages: [], lastText: '', lastTime: null };
+    } else if(name){
+      contacts[id].name = name;
+    }
+    return contacts[id];
+  }
+
+  function wireDataConnection(conn, remoteName){
+    var id = conn.peer;
+    var c = ensureContact(id, remoteName);
+    c.conn = conn;
+
+    conn.on('open', function(){
+      c.online = true;
+      renderChatList();
+      if(currentChatId === id) updateChatHeaderStatus();
+      showToast((c.name || id) + ' is connected');
+    });
+
+    conn.on('data', function(data){
+      if(!data || typeof data !== 'object') return;
+      if(data.type === 'msg'){
+        c.messages.push({ from:'in', text:data.text, ts:data.ts || Date.now() });
+        c.lastText = data.text; c.lastTime = data.ts || Date.now();
+        renderChatList();
+        if(currentChatId === id){ appendMessageBubble('in', data.text, data.ts); scrollChatToBottom(); }
+        else showToast('New message from ' + c.name);
+      } else if(data.type === 'name'){
+        c.name = data.name;
+        renderChatList();
+        if(currentChatId === id){
+          $('chat-name').textContent = c.name;
+          $('chat-avatar').textContent = initials(c.name);
+        }
+      } else if(data.type === 'call-log'){
+        c.messages.push({ from:'system', text:data.text, ts:Date.now() });
+        if(currentChatId === id){ appendSystemBubble(data.text); scrollChatToBottom(); }
+      }
+    });
+
+    conn.on('close', function(){
+      c.online = false;
+      renderChatList();
+      if(currentChatId === id) updateChatHeaderStatus();
+    });
+    conn.on('error', function(){ c.online = false; renderChatList(); });
+  }
+
+  function connectTo(id){
+    if(id === myId){ showToast("That's your own ID"); return; }
+    var c = ensureContact(id, id);
+    renderChatList();
+    if(!c.conn || !c.conn.open){
+      var conn = peer.connect(id, { metadata: { name: myName }, reliable: true });
+      wireDataConnection(conn, null);
+      conn.on('open', function(){
+        conn.send({ type:'name', name: myName });
+      });
+    }
+    openChat(id);
+  }
+
+  $('btn-add-contact').addEventListener('click', addContactFromInput);
+  $('input-add-id').addEventListener('keydown', function(e){ if(e.key==='Enter') addContactFromInput(); });
+  function addContactFromInput(){
+    var id = sanitizeId($('input-add-id').value);
+    if(!id){ showToast('Enter a valid Luna ID'); return; }
+    if(!peer || !myId){ showToast('Still connecting, try again shortly'); return; }
+    $('input-add-id').value = '';
+    connectTo(id);
+  }
+
+  /* ---------------------------------------------------------------
+     CHAT LIST RENDER
+  ----------------------------------------------------------------*/
+  function renderChatList(){
+    var list = $('chat-list');
+    var ids = Object.keys(contacts);
+    if(ids.length === 0){
+      list.innerHTML = '<div class="empty-state" id="empty-state">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
+        '<p>No chats yet.<br>Enter a friend\'s Luna ID above to say hello.</p>' +
+        '</div>';
+      return;
+    }
+    ids.sort(function(a,b){
+      return (contacts[b].lastTime||0) - (contacts[a].lastTime||0);
+    });
+    var html = '';
+    ids.forEach(function(id){
+      var c = contacts[id];
+      var preview = c.lastText ? esc(c.lastText) : 'Say hello \uD83D\uDC4B';
+      var time = c.lastTime ? fmtTime(c.lastTime) : '';
+      html += '' +
+        '<div class="contact-row" data-id="'+esc(id)+'">' +
+          '<div class="avatar '+avatarClassFor(id)+'">'+esc(initials(c.name))+'</div>' +
+          '<div class="contact-info">' +
+            '<div class="row1"><span class="name"><span class="status-dot '+(c.online?'':'off')+'"></span>'+esc(c.name||id)+'</span><span class="time">'+time+'</span></div>' +
+            '<div class="preview">'+preview+'</div>' +
+          '</div>' +
+        '</div>';
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('.contact-row').forEach(function(row){
+      row.addEventListener('click', function(){ openChat(row.getAttribute('data-id')); });
+    });
+  }
+
+  /* ---------------------------------------------------------------
+     CHAT SCREEN
+  ----------------------------------------------------------------*/
+  $('btn-back-chat').addEventListener('click', function(){
+    switchScreen('screen-home');
+    currentChatId = null;
+  });
+
+  function openChat(id){
+    currentChatId = id;
+    var c = contacts[id];
+    $('chat-name').textContent = c.name || id;
+    $('chat-avatar').textContent = initials(c.name);
+    $('chat-avatar').className = 'avatar ' + avatarClassFor(id);
+    updateChatHeaderStatus();
+    var box = $('chat-messages');
+    box.innerHTML = '';
+    if(c.messages.length === 0){
+      appendSystemBubble('Say hello to ' + (c.name||id) + ' \uD83D\uDC4B');
+    } else {
+      c.messages.forEach(function(m){
+        if(m.from === 'system') appendSystemBubble(m.text);
+        else appendMessageBubble(m.from, m.text, m.ts);
+      });
+    }
+    switchScreen('screen-chat');
+    scrollChatToBottom();
+    setTimeout(function(){ $('input-message').focus(); }, 300);
+  }
+
+  function updateChatHeaderStatus(){
+    var c = contacts[currentChatId];
+    if(!c) return;
+    $('chat-status').textContent = c.online ? 'online' : 'tap to connect';
+  }
+
+  function appendMessageBubble(dir, text, ts){
+    var row = document.createElement('div');
+    row.className = 'msg-row ' + (dir === 'out' ? 'out' : 'in');
+    row.innerHTML = '<div class="bubble">'+esc(text)+'<span class="meta">'+fmtTime(ts||Date.now())+'</span></div>';
+    $('chat-messages').appendChild(row);
+  }
+  function appendSystemBubble(text){
+    var row = document.createElement('div');
+    row.className = 'msg-row';
+    row.innerHTML = '<div class="bubble system">'+esc(text)+'</div>';
+    $('chat-messages').appendChild(row);
+  }
+  function scrollChatToBottom(){
+    var box = $('chat-messages');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendMessage(){
+    var input = $('input-message');
+    var text = input.value.trim();
+    if(!text || !currentChatId) return;
+    var c = contacts[currentChatId];
+    if(!c.conn || !c.conn.open){
+      var conn = peer.connect(currentChatId, { metadata:{ name: myName }, reliable:true });
+      wireDataConnection(conn, null);
+      conn.on('open', function(){
+        conn.send({ type:'name', name: myName });
+        conn.send({ type:'msg', text:text, ts:Date.now() });
+      });
+    } else {
+      c.conn.send({ type:'msg', text:text, ts:Date.now() });
+    }
+    var ts = Date.now();
+    c.messages.push({ from:'out', text:text, ts:ts });
+    c.lastText = text; c.lastTime = ts;
+    appendMessageBubble('out', text, ts);
+    scrollChatToBottom();
+    renderChatList();
+    input.value = '';
+  }
+  $('btn-send').addEventListener('click', sendMessage);
+  $('input-message').addEventListener('keydown', function(e){ if(e.key==='Enter') sendMessage(); });
+
+  /* ---------------------------------------------------------------
+     RINGTONE (simple oscillator, no external files)
+  ----------------------------------------------------------------*/
+  function startRing(){
+    try{
+      ringAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      playRingPulse();
+      ringAudioCtx._ringInterval = setInterval(playRingPulse, 2000);
+    }catch(e){}
+  }
+  function playRingPulse(){
+    if(!ringAudioCtx) return;
+    var t0 = ringAudioCtx.currentTime;
+    [0,0.3].forEach(function(off){
+      var osc = ringAudioCtx.createOscillator();
+      var gain = ringAudioCtx.createGain();
+      osc.frequency.value = 880;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.0001, t0+off);
+      gain.gain.exponentialRampToValueAtTime(0.15, t0+off+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0+off+0.25);
+      osc.connect(gain); gain.connect(ringAudioCtx.destination);
+      osc.start(t0+off); osc.stop(t0+off+0.3);
+    });
+  }
+  function stopRing(){
+    if(ringAudioCtx){
+      clearInterval(ringAudioCtx._ringInterval);
+      try{ ringAudioCtx.close(); }catch(e){}
+      ringAudioCtx = null;
+    }
+  }
+
+  /* ---------------------------------------------------------------
+     MEDIA QUALITY: cleaner audio (noise suppression / echo cancel),
+     solid video defaults tuned for low latency over WebRTC.
+  ----------------------------------------------------------------*/
+  function mediaConstraints(isVideo){
+    return {
+      audio:{
+        echoCancellation:true,
+        noiseSuppression:true,
+        autoGainControl:true,
+        channelCount:1
+      },
+      video: isVideo ? {
+        facingMode:'user',
+        width:{ ideal:1280, max:1280 },
+        height:{ ideal:720, max:720 },
+        frameRate:{ ideal:30, max:30 }
+      } : false
+    };
+  }
+
+  // Push higher-priority, higher-bitrate encoding params onto the peer
+  // connection so audio stays clear and video doesn't get starved —
+  // this is the main lever we have over call quality on a P2P link.
+  function tuneCallQuality(call){
+    if(!call || !call.peerConnection) return;
+    var pc = call.peerConnection;
+    pc.getSenders().forEach(function(sender){
+      if(!sender.track) return;
+      try{
+        var params = sender.getParameters();
+        if(!params.encodings || !params.encodings.length) params.encodings = [{}];
+        if(sender.track.kind === 'audio'){
+          params.encodings[0].maxBitrate = 128000; // ~128kbps, clear voice
+          params.encodings[0].priority = 'high';
+        } else if(sender.track.kind === 'video'){
+          params.encodings[0].maxBitrate = 2500000; // up to 2.5Mbps
+          params.encodings[0].priority = 'high';
+        }
+        sender.setParameters(params);
+      }catch(e){ /* not fatal if unsupported */ }
+    });
+  }
+
+  /* ---------------------------------------------------------------
+     CALLING - OUTGOING
+  ----------------------------------------------------------------*/
+  $('btn-voice-call').addEventListener('click', function(){ startOutgoingCall(false); });
+  $('btn-video-call').addEventListener('click', function(){ startOutgoingCall(true); });
+
+  function startOutgoingCall(isVideo, targetIdOverride){
+    var targetId = targetIdOverride || currentChatId;
+    if(!targetId) return;
+    var c = contacts[targetId];
+    navigator.mediaDevices.getUserMedia(mediaConstraints(isVideo))
+      .then(function(stream){
+        localStream = stream;
+        currentCallPeerId = targetId;
+        currentCallIsVideo = isVideo;
+        var call = peer.call(targetId, stream, { metadata:{ name:myName, video:isVideo } });
+        currentCall = call;
+        setupCallUI(isVideo, c.name || targetId, targetId, 'calling');
+        wireCallEvents(call, c.name || targetId);
+      })
+      .catch(function(err){
+        showToast('Could not access ' + (isVideo?'camera/microphone':'microphone'));
+        console.warn(err);
+      });
+  }
+
+  function wireCallEvents(call, remoteName){
+    tuneCallQuality(call);
+    call.on('stream', function(remoteStream){
+      tuneCallQuality(call);
+      onRemoteStream(remoteStream);
+    });
+    call.on('close', function(){ endCallCleanup('Call ended'); });
+    call.on('error', function(err){ console.warn('call error', err); endCallCleanup('Call failed'); });
+  }
+
+  /* ---------------------------------------------------------------
+     CALLING - INCOMING
+  ----------------------------------------------------------------*/
+  function handleIncomingCall(call){
+    if(currentCall){ // already in a call, auto-decline
+      call.close(); return;
+    }
+    var meta = call.metadata || {};
+    var isVideo = !!meta.video;
+    var name = meta.name || contacts[call.peer] && contacts[call.peer].name || call.peer;
+    pendingIncoming = { call:call, isVideo:isVideo, name:name, id:call.peer };
+
+    $('incoming-type-label').textContent = isVideo ? 'Incoming video call' : 'Incoming voice call';
+    $('incoming-name').textContent = name;
+    var av = $('incoming-avatar');
+    av.textContent = initials(name);
+    av.className = 'call-avatar-big ' + avatarClassFor(call.peer);
+    $('incoming-overlay').classList.remove('hidden');
+    startRing();
+
+    call.on('close', function(){
+      if(pendingIncoming && pendingIncoming.call === call){
+        dismissIncoming();
+        showToast('Missed call from ' + name);
+      }
+    });
+  }
+
+  function dismissIncoming(){
+    stopRing();
+    $('incoming-overlay').classList.add('hidden');
+    pendingIncoming = null;
+  }
+
+  $('btn-decline').addEventListener('click', function(){
+    if(!pendingIncoming) return;
+    pendingIncoming.call.close();
+    dismissIncoming();
+  });
+
+  $('btn-accept').addEventListener('click', function(){
+    if(!pendingIncoming) return;
+    var p = pendingIncoming;
+    dismissIncoming();
+    navigator.mediaDevices.getUserMedia(mediaConstraints(p.isVideo))
+      .then(function(stream){
+        localStream = stream;
+        currentCall = p.call;
+        currentCallPeerId = p.id;
+        currentCallIsVideo = p.isVideo;
+        p.call.answer(stream);
+        setupCallUI(p.isVideo, p.name, p.id, 'connecting');
+        wireCallEvents(p.call, p.name);
+      })
+      .catch(function(err){
+        showToast('Could not access ' + (p.isVideo?'camera/microphone':'microphone'));
+        p.call.close();
+      });
+  });
+
+  /* ---------------------------------------------------------------
+     CALL UI (voice + video)
+  ----------------------------------------------------------------*/
+  function setupCallUI(isVideo, name, id, state){
+    muted = false; camOff = false; callSeconds = 0;
+    ensureContact(id, name);
+
+    if(isVideo){
+      $('screen-videocall').classList.remove('swapped');
+      currentFacingMode = 'user';
+      $('local-video').style.transform = 'scaleX(-1)';
+      $('local-video').srcObject = localStream;
+      $('remote-video').srcObject = null;
+      $('remote-video-placeholder').style.display = 'flex';
+      $('video-name').textContent = name;
+      $('video-status').textContent = state === 'calling' ? 'Calling…' : 'Connecting…';
+      var ph = $('video-avatar-ph');
+      ph.textContent = initials(name);
+      ph.className = 'call-avatar-big ' + avatarClassFor(id);
+      $('video-ph-status').textContent = state === 'calling' ? 'Ringing…' : 'Connecting…';
+      resetVideoCtrlBtns();
+      switchScreen('screen-videocall');
+    } else {
+      var av = $('voice-avatar');
+      av.textContent = initials(name);
+      av.className = 'call-avatar-big ' + avatarClassFor(id);
+      $('voice-name').textContent = name;
+      $('voice-status').textContent = state === 'calling' ? 'Calling…' : 'Connecting…';
+      resetVoiceCtrlBtns();
+      switchScreen('screen-voicecall');
+    }
+  }
+
+  function resetVoiceCtrlBtns(){
+    $('btn-voice-mute').classList.remove('active');
+    $('btn-voice-speaker').classList.remove('active');
+  }
+  function resetVideoCtrlBtns(){
+    $('btn-video-mute').classList.remove('active');
+  }
+
+  function onRemoteStream(stream){
+    if(currentCallIsVideo){
+      $('remote-video').srcObject = stream;
+      $('remote-video-placeholder').style.display = 'none';
+      $('video-status').textContent = '00:00';
+    } else {
+      // play remote audio via a hidden element for voice calls
+      var a = $('remote-audio');
+      if(!a){
+        a = document.createElement('audio');
+        a.id = 'remote-audio'; a.autoplay = true;
+        document.body.appendChild(a);
+      }
+      a.srcObject = stream;
+      $('voice-status').textContent = '00:00';
+    }
+    startCallTimer();
+  }
+
+  function startCallTimer(){
+    clearInterval(callTimerInterval);
+    callSeconds = 0;
+    callTimerInterval = setInterval(function(){
+      callSeconds++;
+      var t = fmtDuration(callSeconds);
+      if(currentCallIsVideo) $('video-status').textContent = t;
+      else $('voice-status').textContent = t;
+    }, 1000);
+  }
+
+  function logCallToChat(peerId, text){
+    var c = ensureContact(peerId, null);
+    c.messages.push({ from:'system', text:text, ts:Date.now() });
+    c.lastText = text; c.lastTime = Date.now();
+    if(c.conn && c.conn.open){ try{ c.conn.send({type:'call-log', text:text}); }catch(e){} }
+    renderChatList();
+    if(currentChatId === peerId){ appendSystemBubble(text); scrollChatToBottom(); }
+  }
+
+  function endCallCleanup(logText){
+    clearInterval(callTimerInterval);
+    var wasVideo = currentCallIsVideo;
+    var peerId = currentCallPeerId;
+    var durText = callSeconds > 0 ? (logText + ' \u00B7 ' + fmtDuration(callSeconds)) : logText;
+
+    if(currentCall){ try{ currentCall.close(); }catch(e){} }
+    if(localStream){ localStream.getTracks().forEach(function(t){ t.stop(); }); localStream = null; }
+    var ra = $('remote-audio'); if(ra){ ra.srcObject = null; }
+    $('remote-video').srcObject = null;
+    $('local-video').srcObject = null;
+
+    currentCall = null; currentCallPeerId = null; currentCallIsVideo = false;
+
+    if(peerId) logCallToChat(peerId, durText);
+
+    if(currentChatId){ switchScreen('screen-chat'); }
+    else { switchScreen('screen-home'); }
+  }
+
+  /* ----- voice controls ----- */
+  $('btn-voice-end').addEventListener('click', function(){ endCallCleanup('Voice call ended'); });
+  $('btn-voice-mute').addEventListener('click', function(){
+    if(!localStream) return;
+    muted = !muted;
+    localStream.getAudioTracks().forEach(function(t){ t.enabled = !muted; });
+    $('btn-voice-mute').classList.toggle('active', muted);
+  });
+  $('btn-voice-speaker').addEventListener('click', function(){
+    speakerOn = !speakerOn;
+    $('btn-voice-speaker').classList.toggle('active', speakerOn);
+    showToast(speakerOn ? 'Speaker on' : 'Speaker off');
+  });
+  $('btn-voice-addvideo').addEventListener('click', function(){
+    if(!currentCallPeerId) return;
+    var targetId = currentCallPeerId;
+    showToast('Switching to video…');
+    if(currentCall){ try{ currentCall.close(); }catch(e){} }
+    if(localStream){ localStream.getTracks().forEach(function(t){ t.stop(); }); localStream = null; }
+    clearInterval(callTimerInterval);
+    currentCall = null; currentCallPeerId = null; currentCallIsVideo = false;
+    setTimeout(function(){ startOutgoingCall(true, targetId); }, 250);
+  });
+
+  /* ----- video controls ----- */
+  $('btn-video-end').addEventListener('click', function(){ endCallCleanup('Video call ended'); });
+  $('btn-video-mute').addEventListener('click', function(){
+    if(!localStream) return;
+    muted = !muted;
+    localStream.getAudioTracks().forEach(function(t){ t.enabled = !muted; });
+    $('btn-video-mute').classList.toggle('active', muted);
+  });
+  $('btn-video-cam').addEventListener('click', function(){
+    if(!localStream) return;
+    camOff = !camOff;
+    localStream.getVideoTracks().forEach(function(t){ t.enabled = !camOff; });
+    $('btn-video-cam').classList.toggle('active', camOff);
+    $('local-video-wrap').style.opacity = camOff ? '0.15' : '1';
+  });
+
+  /* ----- emoji picker ----- */
+  var EMOJI_SET = ['😀','😁','😂','🤣','😊','😍','😘','😜','🤔','😎','🥳','😢','😭','😡','😱','🥰',
+                    '👍','👎','👏','🙏','💪','🤝','👋','✌️','❤️','🧡','💛','💚','💙','💜','🖤','💯',
+                    '🔥','✨','🎉','🎂','🎁','😴','🤒','🤗','😅','😇','🙄','😏','😴','🤩','😻','🐱'];
+  var emojiPanelBuilt = false;
+  function buildEmojiPanel(){
+    if(emojiPanelBuilt) return;
+    var panel = $('emoji-panel');
+    EMOJI_SET.forEach(function(e){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = e;
+      b.addEventListener('click', function(){
+        var input = $('input-message');
+        input.value += e;
+        input.focus();
+      });
+      panel.appendChild(b);
+    });
+    emojiPanelBuilt = true;
+  }
+  $('btn-emoji').addEventListener('click', function(){
+    buildEmojiPanel();
+    $('emoji-panel').classList.toggle('hidden');
+  });
+
+  /* ----- flip camera (front/back) ----- */
+  var currentFacingMode = 'user';
+  $('btn-video-flip').addEventListener('click', function(){
+    if(!localStream || !currentCall) return;
+    var oldTrack = localStream.getVideoTracks()[0];
+    if(!oldTrack) return;
+    var nextMode = currentFacingMode === 'user' ? 'environment' : 'user';
+    navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal: nextMode }, width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:30} } })
+      .then(function(newStream){
+        var newTrack = newStream.getVideoTracks()[0];
+        var sender = null;
+        if(currentCall.peerConnection){
+          sender = currentCall.peerConnection.getSenders().find(function(s){ return s.track && s.track.kind === 'video'; });
+        }
+        if(sender){ sender.replaceTrack(newTrack); }
+        tuneCallQuality(currentCall);
+        localStream.removeTrack(oldTrack);
+        oldTrack.stop();
+        localStream.addTrack(newTrack);
+        currentFacingMode = nextMode;
+        $('local-video').srcObject = localStream;
+        $('local-video').style.transform = nextMode === 'user' ? 'scaleX(-1)' : 'none';
+      })
+      .catch(function(err){
+        showToast('No other camera found');
+        console.warn(err);
+      });
+  });
+
+  /* ----- tap-to-swap: choose which video fills the screen ----- */
+  function toggleVideoSwap(){
+    $('screen-videocall').classList.toggle('swapped');
+  }
+  $('local-video-wrap').addEventListener('click', toggleVideoSwap);
+  $('remote-video').addEventListener('click', toggleVideoSwap);
+
+  /* ---------------------------------------------------------------
+     GLOBAL SAFETY: block pinch-zoom / accidental refresh nav
+  ----------------------------------------------------------------*/
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+  window.addEventListener('beforeunload', function(e){
+    if(currentCall){ e.preventDefault(); e.returnValue = ''; }
+  });
+
+})();
+</script>
+</body>
+</html>
